@@ -180,18 +180,18 @@ consistent values, with transparent cleaning counts.
 **Purpose**: Validate the complete MVP and keep the implementation aligned with
 the project constitution and quickstart.
 
-- [ ] T027 [P] Add type-checking configuration and resolve type diagnostics for
+- [x] T027 [P] Add type-checking configuration and resolve type diagnostics for
   `backend/app/cleaning.py`, `backend/app/main.py`, and
   `backend/app/schemas.py`.
-- [ ] T028 [P] Add malformed encoding, UTF-8 BOM, extra-column, and upload-size
+- [x] T028 [P] Add malformed encoding, UTF-8 BOM, extra-column, and upload-size
   regression fixtures in `backend/tests/unit/test_cleaning.py` and
   `backend/tests/integration/test_upload.py`.
-- [ ] T029 Run the full backend pytest suite and verify coverage of every
+- [x] T029 Run the full backend pytest suite and verify coverage of every
   cleaning requirement with `python -m pytest backend/tests`.
-- [ ] T030 Run the API manually against the scenarios in
+- [x] T030 Run the API manually against the scenarios in
   `specs/001-data-upload-cleaning/quickstart.md` and correct any contract
   mismatch in `backend/app/main.py` or `backend/app/schemas.py`.
-- [ ] T031 Confirm no files are persisted between requests and document any
+- [x] T031 Confirm no files are persisted between requests and document any
   remaining frontend handoff notes in `specs/001-data-upload-cleaning/plan.md`.
 
 ---

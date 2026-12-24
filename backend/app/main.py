@@ -10,8 +10,10 @@ from .schemas import UploadErrorResponse
 app = FastAPI(title="Business Intelligence Data Upload")
 
 
-@app.post("/upload")
-async def upload(file: UploadFile | None = File(default=None)):
+@app.post("/upload", response_model=None)
+async def upload(
+    file: UploadFile | None = File(default=None),
+) -> dict[str, object] | JSONResponse:
     """Accept one CSV and return its cleaned summary and bounded preview."""
     if file is None:
         payload = UploadErrorResponse(

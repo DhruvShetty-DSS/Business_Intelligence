@@ -141,8 +141,7 @@ def clean_csv(csv_bytes: bytes, filename: str = "upload.csv") -> UploadResult:
     )
 
     errors: list[ValidationError] = []
-    for index, row in frame.iterrows():
-        csv_row = int(index) + 2
+    for csv_row, (_, row) in enumerate(frame.iterrows(), start=2):
         if pd.isna(row["date"]):
             errors.append(_error(ERROR_CODES["INVALID_DATE"], "Date must be valid.", "date", csv_row))
         if pd.isna(row["amount"]):
@@ -176,3 +175,5 @@ def clean_csv(csv_bytes: bytes, filename: str = "upload.csv") -> UploadResult:
         columns=list(CANONICAL_COLUMNS),
         preview=transactions[:PREVIEW_LIMIT],
     )
+
+

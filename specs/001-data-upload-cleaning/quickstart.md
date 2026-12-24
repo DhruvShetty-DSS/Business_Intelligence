@@ -6,6 +6,7 @@
 - A virtual environment with the backend dependencies installed
 - A CSV file with `date`, `description`, and `amount` headers; `category` is
   optional
+- Uploads are limited to 5 MiB (5 * 1024 * 1024 bytes)
 
 ## Run the API
 
@@ -21,6 +22,7 @@ The service is available at `http://127.0.0.1:8000`.
 
 ```powershell
 python -m pytest backend/tests
+python -m mypy --config-file backend/mypy.ini backend/app
 ```
 
 The test suite must cover required-column validation, malformed dates and
@@ -31,7 +33,7 @@ duplicate removal, and the `POST /upload` success and error contracts.
 
 ```powershell
 curl.exe -X POST "http://127.0.0.1:8000/upload" `
-  -F "file=@sample-transactions.csv"
+  -F "file=@backend\Test_Data\test.csv"
 ```
 
 Expected result:
@@ -39,16 +41,21 @@ Expected result:
 - HTTP 200
 - `status` is `success`
 - `columns` contains `date`, `description`, `amount`, and `category`
-- `summary` reports input, removed, and output row counts
+- For the included sample, `summary` reports 3 input rows, 1 duplicate removed,
+  and 2 output rows
 - `preview` contains standardized dates and normalized values
 
 ## Validate an invalid upload
 
-Upload a CSV missing `amount` or containing a non-numeric amount:
+Create a temporary CSV with a non-numeric amount, then upload it:
 
 ```powershell
+$invalidCsv = Join-Path $env:TEMP "invalid-transactions.csv"
+"date,description,amount`n2026-01-02,Coffee,not-a-number" |
+  Set-Content -Encoding utf8 $invalidCsv
 curl.exe -X POST "http://127.0.0.1:8000/upload" `
-  -F "file=@invalid-transactions.csv"
+  -F "file=@$invalidCsv"
+Remove-Item $invalidCsv
 ```
 
 Expected result:
