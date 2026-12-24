@@ -71,3 +71,42 @@ def test_upload_returns_413_when_file_exceeds_limit(valid_csv_bytes):
 
     assert response.status_code == 413
     assert response.json()["code"] == "upload_too_large"
+
+
+def test_upload_returns_normalized_preview_and_cleaning_counts():
+    csv = (
+        b"date,description,amount,category\n"
+        b"2026-01-02, Coffee ,-4.50, food \n"
+        b",,,\n"
+        b"January 3 2026,,1000,\n"
+        b"2026-01-02,Coffee,-4.50,FOOD\n"
+    )
+
+    response = TestClient(app).post(
+        "/upload",
+        files={"file": ("normalized.csv", csv, "text/csv")},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["summary"] == {
+        "input_rows": 4,
+        "blank_rows_removed": 1,
+        "duplicates_removed": 1,
+        "output_rows": 2,
+        "preview_rows": 2,
+    }
+    assert body["preview"] == [
+        {
+            "date": "2026-01-02",
+            "description": "Coffee",
+            "amount": -4.5,
+            "category": "Food",
+        },
+        {
+            "date": "2026-01-03",
+            "description": "Unknown description",
+            "amount": 1000.0,
+            "category": "Uncategorized",
+        },
+    ]

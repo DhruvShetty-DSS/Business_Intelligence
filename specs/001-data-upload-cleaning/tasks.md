@@ -150,24 +150,24 @@ duplicates; verify the cleaned preview and all summary counts.
 
 > Write these tests first and verify they fail before implementation.
 
-- [ ] T021 [P] [US3] Add unit tests for ISO date normalization, description and
+- [x] T021 [P] [US3] Add unit tests for ISO date normalization, description and
   category defaults, category casing/whitespace normalization, blank-row
   removal, and exact duplicate removal in
   `backend/tests/unit/test_cleaning.py`.
-- [ ] T022 [P] [US3] Add an integration test for the complete normalization
+- [x] T022 [P] [US3] Add an integration test for the complete normalization
   summary and preview through `POST /upload` in
   `backend/tests/integration/test_upload.py`.
 
 ### Implementation for User Story 3
 
-- [ ] T023 [US3] Implement unambiguous date parsing and `YYYY-MM-DD`
+- [x] T023 [US3] Implement unambiguous date parsing and `YYYY-MM-DD`
   formatting in `backend/app/cleaning.py` without guessing ambiguous dates.
-- [ ] T024 [US3] Implement trimmed descriptions with the `Unknown description`
+- [x] T024 [US3] Implement trimmed descriptions with the `Unknown description`
   default and optional/blank categories with the `Uncategorized` default in
   `backend/app/cleaning.py`.
-- [ ] T025 [US3] Implement deterministic title-case category normalization and
+- [x] T025 [US3] Implement deterministic title-case category normalization and
   normalized exact duplicate removal in `backend/app/cleaning.py`.
-- [ ] T026 [US3] Track blank rows, duplicate rows, input rows, output rows,
+- [x] T026 [US3] Track blank rows, duplicate rows, input rows, output rows,
   and preview rows accurately in `backend/app/cleaning.py`.
 
 **Checkpoint**: The returned dataset contains only standardized fields and
