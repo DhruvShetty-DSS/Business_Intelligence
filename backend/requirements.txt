@@ -1,7 +1,9 @@
 fastapi
 uvicorn
 pandas
+pandas-stubs
 pydantic
 python-multipart
 pytest
 httpx
+mypy

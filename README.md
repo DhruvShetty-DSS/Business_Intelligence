@@ -25,15 +25,18 @@ Business Recommendations
 
 ## Status
 
-Feature 001 (data upload and cleaning) is in progress:
+Feature 001 (data upload and cleaning) is complete:
 
 - Setup: done
 - Foundational: done
 - Phase 3 — upload endpoint: done
+- Phase 4 — validation and upload limits: done
+- Phase 5 — normalization: done
+- Phase 6 — polish and verification: done
 
 Planned MVP features:
 
-- [ ] 001 Data upload and cleaning (in progress)
+- [x] 001 Data upload and cleaning
 - [ ] 002 Analysis and KPIs
 - [ ] 003 Forecast and suggestions
 - [ ] 004 React dashboard
@@ -74,10 +77,11 @@ python -m pip install -r requirements.txt
 cd ..
 ```
 
-Run the tests from the project root:
+Run the backend tests and type check from the project root:
 
 ```powershell
 python -m pytest
+python -m mypy --config-file backend/mypy.ini backend/app
 ```
 
 Start the server from the project root:

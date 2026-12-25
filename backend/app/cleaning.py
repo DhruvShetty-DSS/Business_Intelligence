@@ -1,5 +1,6 @@
 """CSV parsing and deterministic transaction cleaning."""
 
+from datetime import datetime
 from io import BytesIO
 from typing import Final
 
@@ -39,8 +40,32 @@ class CleaningError(ValueError):
         self.errors = errors or []
 
 
-def _error(code: str, message: str, field: str | None = None, row: int | None = None):
+def _error(
+    code: str,
+    message: str,
+    field: str | None = None,
+    row: int | None = None,
+) -> ValidationError:
     return ValidationError(code=code, message=message, field=field, row=row)
+
+
+def _normalize_date(value: str) -> str | None:
+    text = str(value).strip()
+    formats = (
+        "%Y-%m-%d",
+        "%Y/%m/%d",
+        "%Y.%m.%d",
+        "%B %d %Y",
+        "%b %d %Y",
+        "%d %B %Y",
+        "%d %b %Y",
+    )
+    for date_format in formats:
+        try:
+            return datetime.strptime(text, date_format).strftime("%Y-%m-%d")
+        except ValueError:
+            continue
+    return None
 
 
 def _canonicalize_headers(frame: pd.DataFrame) -> pd.DataFrame:
@@ -106,9 +131,7 @@ def clean_csv(csv_bytes: bytes, filename: str = "upload.csv") -> UploadResult:
             ERROR_CODES["NO_TRANSACTIONS"], "The CSV contains no transactions."
         )
 
-    frame["date"] = pd.to_datetime(frame["date"].str.strip(), errors="coerce").dt.strftime(
-        "%Y-%m-%d"
-    )
+    frame["date"] = frame["date"].map(_normalize_date)
     frame["description"] = frame["description"].map(
         lambda value: str(value).strip() or "Unknown description"
     )
@@ -118,8 +141,7 @@ def clean_csv(csv_bytes: bytes, filename: str = "upload.csv") -> UploadResult:
     )
 
     errors: list[ValidationError] = []
-    for index, row in frame.iterrows():
-        csv_row = int(index) + 2
+    for csv_row, (_, row) in enumerate(frame.iterrows(), start=2):
         if pd.isna(row["date"]):
             errors.append(_error(ERROR_CODES["INVALID_DATE"], "Date must be valid.", "date", csv_row))
         if pd.isna(row["amount"]):
@@ -153,3 +175,5 @@ def clean_csv(csv_bytes: bytes, filename: str = "upload.csv") -> UploadResult:
         columns=list(CANONICAL_COLUMNS),
         preview=transactions[:PREVIEW_LIMIT],
     )
+
+

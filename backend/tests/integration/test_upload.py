@@ -1,7 +1,6 @@
 from fastapi.testclient import TestClient
 
 from backend.app.main import app
-from backend.app.config import settings
 
 
 def test_upload_returns_success_filename_counts_and_bounded_preview(
@@ -58,16 +57,86 @@ def test_upload_rejects_missing_file_and_non_csv():
     assert unsupported.json()["code"] == "unsupported_file"
 
 
-def test_upload_returns_413_when_file_exceeds_limit(valid_csv_bytes):
-    original_limit = settings.upload_size_limit
-    settings.upload_size_limit = len(valid_csv_bytes) - 1
-    try:
-        response = TestClient(app).post(
-            "/upload",
-            files={"file": ("transactions.csv", valid_csv_bytes, "text/csv")},
-        )
-    finally:
-        settings.upload_size_limit = original_limit
+def test_upload_size_limit_accepts_just_under_and_rejects_just_over():
+    limit = 5 * 1024 * 1024
+    header = b"date,description,amount\n"
+    row_overhead = len(b"2026-01-01,,1\n")
 
-    assert response.status_code == 413
-    assert response.json()["code"] == "upload_too_large"
+    def csv_with_size(size: int) -> bytes:
+        description_bytes, longer_rows = divmod(
+            size - len(header) - 40 * row_overhead, 40
+        )
+        rows = [
+            b"2026-01-01,"
+            + b"x" * (description_bytes + (index < longer_rows))
+            + b",1\n"
+            for index in range(40)
+        ]
+        content = header + b"".join(rows)
+        assert len(content) == size
+        return content
+
+    client = TestClient(app)
+    under_limit = client.post(
+        "/upload",
+        files={
+            "file": (
+                "under-limit.csv",
+                csv_with_size(limit - 1),
+                "text/csv",
+            )
+        },
+    )
+    over_limit = client.post(
+        "/upload",
+        files={
+            "file": (
+                "over-limit.csv",
+                csv_with_size(limit + 1),
+                "text/csv",
+            )
+        },
+    )
+
+    assert under_limit.status_code == 200
+    assert over_limit.status_code == 413
+    assert over_limit.json()["code"] == "upload_too_large"
+
+
+def test_upload_returns_normalized_preview_and_cleaning_counts():
+    csv = (
+        b"date,description,amount,category\n"
+        b"2026-01-02, Coffee ,-4.50, food \n"
+        b",,,\n"
+        b"January 3 2026,,1000,\n"
+        b"2026-01-02,Coffee,-4.50,FOOD\n"
+    )
+
+    response = TestClient(app).post(
+        "/upload",
+        files={"file": ("normalized.csv", csv, "text/csv")},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["summary"] == {
+        "input_rows": 4,
+        "blank_rows_removed": 1,
+        "duplicates_removed": 1,
+        "output_rows": 2,
+        "preview_rows": 2,
+    }
+    assert body["preview"] == [
+        {
+            "date": "2026-01-02",
+            "description": "Coffee",
+            "amount": -4.5,
+            "category": "Food",
+        },
+        {
+            "date": "2026-01-03",
+            "description": "Unknown description",
+            "amount": 1000.0,
+            "category": "Uncategorized",
+        },
+    ]
